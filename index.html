@@ -50,6 +50,13 @@ h2{font-size:20px;font-weight:700}
 .status.ok{border-color:var(--good)} .status.err{border-color:var(--bad)}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .drop.over{border-color:var(--accent)}
+.phone{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn[aria-pressed=true]{border-color:var(--good);color:var(--good)}
+.code{font:800 18px var(--f-display);letter-spacing:.12em;color:var(--accent)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px;animation:blink 1.4s infinite}
+.dot.err{background:var(--bad);animation:none}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}
 .thumb{width:72px;height:auto;border-radius:8px;border:1px solid var(--line)}
 input[type=file]{display:none}
 .editor{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -129,6 +136,10 @@ tr.pick{cursor:pointer}
       </span>
       <input type="file" id="file" accept="image/*">
     </label>
+    <div class="phone">
+      <button class="btn" id="phoneBtn" aria-pressed="false">📱 Nhận ảnh từ điện thoại</button>
+      <span class="hint" id="phoneInfo" hidden><span class="dot" id="phoneDot"></span>Mã: <span class="code" id="phoneCode"></span> · <span id="phoneMsg">đang chờ ảnh…</span></span>
+    </div>
     <div id="status" class="status" hidden>Đang hiển thị <b>ví dụ</b> (bàn 28.783). Chọn ảnh của bạn để giải bàn thật.</div>
   </section>
 
@@ -351,6 +362,50 @@ drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
 drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over'); const f=e.dataTransfer.files[0]; if(f) loadFile(f);});
 window.addEventListener('paste',e=>{ const it=[...(e.clipboardData||{}).items||[]].find(x=>x.type.startsWith('image/')); if(it) loadFile(it.getAsFile()); });
+
+
+// ---------- nhận ảnh từ điện thoại (Supabase Storage) ----------
+const SB='https://uwxsrggyjqhnceylttes.supabase.co', SBKEY='sb_publishable_1IuQfpOf7LnOpv4jvtzPqA_GbTzLqKX', SBH={apikey:SBKEY};
+function lsGet(k){ try{return localStorage.getItem(k)}catch(e){return null} }
+function lsSet(k,v){ try{localStorage.setItem(k,v)}catch(e){} }
+let phoneCode=lsGet('xg-code');
+if(!phoneCode||!/^[a-z0-9]{6}$/.test(phoneCode)){ const a='abcdefghjkmnpqrstuvwxyz23456789'; phoneCode=''; const r=crypto.getRandomValues(new Uint8Array(6)); for(const x of r) phoneCode+=a[x%a.length]; lsSet('xg-code',phoneCode); }
+let phoneOn=false, phoneTimer=null, phoneBusy=false;
+function phoneMsg(t,err){ $('phoneMsg').textContent=t; $('phoneDot').className='dot'+(err?' err':''); }
+function setPhone(on){
+  phoneOn=on; lsSet('xg-phone',on?'1':'0');
+  $('phoneBtn').setAttribute('aria-pressed',String(on));
+  $('phoneBtn').textContent=on?'📱 Đang nhận ảnh — bấm để tắt':'📱 Nhận ảnh từ điện thoại';
+  $('phoneInfo').hidden=!on; $('phoneCode').textContent=phoneCode;
+  clearTimeout(phoneTimer); if(on){ phoneMsg('đang chờ ảnh…'); pollPhone(); }
+}
+$('phoneBtn').onclick=()=>setPhone(!phoneOn);
+async function pollPhone(){
+  if(!phoneOn) return;
+  if(!phoneBusy){ phoneBusy=true;
+    try{
+      const r=await fetch(SB+'/storage/v1/object/list/screens',{method:'POST',headers:{...SBH,'Content-Type':'application/json'},
+        body:JSON.stringify({prefix:phoneCode,limit:20,offset:0,sortBy:{column:'updated_at',order:'desc'}}),cache:'no-store'});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const items=(await r.json()).filter(x=>x&&x.id);
+      if(items.length){
+        const it=items[0], path=phoneCode+'/'+it.name;
+        const d=await fetch(SB+'/storage/v1/object/authenticated/screens/'+path,{headers:SBH,cache:'no-store'});
+        if(!d.ok) throw new Error('HTTP '+d.status);
+        const blob=await d.blob();
+        await fetch(SB+'/storage/v1/object/screens',{method:'DELETE',headers:{...SBH,'Content-Type':'application/json'},body:JSON.stringify({prefixes:items.map(x=>phoneCode+'/'+x.name)})}).catch(()=>{});
+        loadFile(blob);
+        const t=new Date(); phoneMsg('nhận ảnh lúc '+t.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+        if(document.hidden){ document.title='📱 Có ảnh mới · Giải Xếp Gạch'; }
+      } else if($('phoneDot').classList.contains('err')) phoneMsg('đang chờ ảnh…');
+    }catch(e){ phoneMsg(navigator.onLine?'lỗi kết nối ('+e.message+'), đang thử lại…':'mất mạng, đang thử lại…',true); }
+    phoneBusy=false;
+  }
+  phoneTimer=setTimeout(pollPhone, document.hidden?4000:2000);
+}
+const baseTitle=document.title;
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) document.title=baseTitle; });
+if(lsGet('xg-phone')==='1') setPhone(true);
 
 function setStatus(html,cls){ const s=$('status'); s.className='status'+(cls?' '+cls:''); s.innerHTML=html; s.hidden=(cls!=='err'); }
 function loadFile(f){
