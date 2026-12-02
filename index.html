@@ -118,6 +118,65 @@ tr.pick{cursor:pointer}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 .ex{font:600 11px var(--f-body);color:#1d1600;background:var(--accent);border-radius:6px;padding:2px 7px;letter-spacing:.04em}
+
+/* ---- màn hình lớn: 2 cột, thấy cả kết quả không cần cuộn ---- */
+@media (min-width:1200px){
+  body{padding-block:14px 20px}
+  .wrap{max-width:1600px;display:grid;grid-template-columns:400px minmax(0,1fr);column-gap:16px;row-gap:12px;align-items:stretch;grid-template-rows:auto auto 1fr}
+  .wrap>header,.wrap>section[aria-labelledby=h-up]{align-self:start}
+  .wrap>header,.wrap>section{grid-column:1}
+  .wrap>#result{grid-column:2;grid-row:1 / span 3}
+  h1{font-size:26px}
+  h2{font-size:18px}
+  .card{padding:12px 14px;gap:10px}
+  .wrap>section[aria-labelledby=h-up]{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+  .wrap>section[aria-labelledby=h-up]>h2,.wrap>section[aria-labelledby=h-up]>.status{grid-column:1 / -1}
+  .drop{padding:6px 8px;gap:8px;flex-wrap:nowrap}
+  .drop .hint{display:none}
+  .phone{gap:4px 8px}
+  .editor .label[for=score], .editor>div:first-child>.label{display:none}
+  .editor>div:nth-child(2)>.row{grid-column:1!important;flex-wrap:nowrap}
+  .editor>div:nth-child(2)>.row input{width:100%}
+  #solve{grid-column:2!important;padding:9px 4px;font-size:13.5px;white-space:nowrap}
+  #phoneBtn{white-space:nowrap;font-size:13px}
+  .pgrid{max-width:70px}
+  .editor>div:nth-child(2)>div:nth-child(1)>.label{font-size:10.5px;letter-spacing:.04em}
+  .thumb{width:40px}
+  .btn{padding:8px 13px;font-size:14px}
+  .editor{grid-template-columns:minmax(0,1fr) 112px;gap:10px 12px}
+  .editor>div:nth-child(2){display:contents!important}
+  .editor>div:nth-child(1){grid-column:1;grid-row:1}
+  .editor>div:nth-child(2)>div:nth-child(1){grid-column:2;grid-row:1}
+  .editor>div:nth-child(2)>*:not(:first-child){grid-column:1 / -1}
+  .tray{grid-template-columns:1fr;gap:6px}
+  .piece{padding:5px;gap:3px}
+  .pname{font-size:12px}
+  .pgrid{max-width:62px}
+  .chips{gap:6px}
+  .chip{padding:6px 11px;font-size:12.5px}
+  #clearAll~*, .card .row>.row>.hint, .editor .hint{display:none}
+  #solve{padding:10px}
+  .hero{padding:12px 14px}
+  th,td{padding:6px 8px}
+  #resbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:start}
+  #resbody>*{grid-column:1 / -1}
+  #resbody>.hero{grid-column:1;grid-row:1;height:100%}
+  #resbody>.tablewrap{grid-column:2;grid-row:1}
+  #resbody>p.hint{display:none}
+  #resbody>h3{margin-top:2px!important}
+  .verdict{font-size:22px}
+  table{font-size:13px}
+  th,td{padding:5px 8px}
+  tr.pick:hover td{background:rgba(255,255,255,.04)}
+  .steps{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+  .step{padding:6px;gap:4px}
+  .step h3{font-size:12px}
+  .gain{font-size:11px}
+}
+@media (min-width:1200px) and (min-height:760px){
+  .steps{grid-template-columns:repeat(3,minmax(0,calc((100vh - 290px)/2 - 40px)));justify-content:center;column-gap:16px;row-gap:14px}
+  .step h3{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -178,7 +237,7 @@ tr.pick{cursor:pointer}
         </div>
         <div class="row">
           <label class="label" for="score">Điểm hiện tại</label>
-          <input type="number" id="score" inputmode="numeric" placeholder="vd 28783" value="28783">
+          <input type="number" id="score" inputmode="numeric" placeholder="Điểm hiện tại" value="28783">
         </div>
         <button class="btn primary" id="solve">Giải bàn này</button>
       </div>
